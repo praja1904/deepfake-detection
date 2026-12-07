@@ -35,6 +35,8 @@ deepfake-detection/
 
 Setiap video diberi label berdasarkan foldernya: video di `data/real` berlabel `0`, sedangkan video di `data/fake` berlabel `1`.
 
+Video dataset dan checkpoint model tidak disertakan di repository. Dataset harus disiapkan secara lokal sesuai struktur di atas; checkpoint akan dibuat setelah training. Folder `data/` dan `checkpoints/` diabaikan oleh Git untuk mencegah pengunggahan data video dan file model berukuran besar.
+
 ## Persyaratan
 
 - Python yang kompatibel dengan versi PyTorch dan paket di `requirements.txt`
