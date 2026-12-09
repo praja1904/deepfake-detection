@@ -32,10 +32,17 @@ class SpatialTemporalAttentionModel(nn.Module):
         self.temporal_attn = TemporalAttention(embed_dim, num_heads, num_layers, dropout)
         self.classifier = nn.Linear(embed_dim, num_classes)
 
+    @staticmethod
+    def normalize_frames(frames):
+        mean = frames.new_tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
+        std = frames.new_tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
+        return (frames - mean) / std
+
     def forward(self, video):
         B, C, T, H, W = video.shape
         x = video.permute(0, 2, 1, 3, 4).reshape(B * T, C, H, W)
-        
+        x = self.normalize_frames(x)
+
         feat = self.cnn(x)
         feat = self.spatial_attn(feat)
         feat = self.pool(feat).flatten(1)

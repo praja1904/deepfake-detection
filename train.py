@@ -3,11 +3,11 @@ os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader, random_split
+from torch.utils.data import DataLoader
 from torch.optim import Adam
 
 from config import Config
-from dataset import DeepfakeVideoDataset
+from dataset import DeepfakeVideoDataset, split_dataset
 from models.spatial_temporal_attention import SpatialTemporalAttentionModel
 from models.integrated_model import IntegratedDeepfakeDetector
 from utils import set_seed, compute_metrics
@@ -45,10 +45,17 @@ def main(model_type="baseline"):
         num_frames=cfg.num_frames, frame_size=cfg.frame_size
     )
     
-    # Split 80% Train, 20% Val
-    n_train = int(0.8 * len(dataset))
-    n_val = len(dataset) - n_train
-    train_ds, val_ds = random_split(dataset, [n_train, n_val], generator=torch.Generator().manual_seed(cfg.seed))
+    train_ds, val_ds, test_ds = split_dataset(
+        dataset,
+        train_ratio=cfg.train_ratio,
+        val_ratio=cfg.val_ratio,
+        test_ratio=cfg.test_ratio,
+        seed=cfg.seed,
+    )
+    print(
+        f"Split data: train={len(train_ds)}, validation={len(val_ds)}, "
+        f"test={len(test_ds)} (test tidak digunakan saat training)"
+    )
 
     train_loader = DataLoader(train_ds, batch_size=cfg.batch_size, shuffle=True, num_workers=cfg.num_workers)
     val_loader = DataLoader(val_ds, batch_size=cfg.batch_size, shuffle=False, num_workers=cfg.num_workers)
@@ -70,7 +77,7 @@ def main(model_type="baseline"):
     criterion = nn.CrossEntropyLoss()
 
     os.makedirs("checkpoints", exist_ok=True)
-    best_f1 = 0.0
+    best_f1 = float("-inf")
 
     # Loop Training
     for epoch in range(1, cfg.epochs + 1):

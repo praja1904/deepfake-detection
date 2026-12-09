@@ -92,7 +92,7 @@ Tanpa argumen `--model`, program menggunakan `baseline`. Model terbaik berdasark
 - `checkpoints/integrated_best.pth`
 - `checkpoints/baseline_best.pth`
 
-Parameter seperti jumlah frame, ukuran frame, batch size, epoch, learning rate, dan lokasi dataset dapat diubah di `config.py`. Nilai default mencakup 8 frame per video, ukuran 224 × 224, batch size 2, dan 10 epoch.
+Parameter seperti jumlah frame, ukuran frame, batch size, epoch, learning rate, rasio split, dan lokasi dataset dapat diubah di `config.py`. Nilai default mencakup 8 frame per video, ukuran 224 × 224, batch size 2, dan 10 epoch.
 
 ## Menjalankan evaluasi
 
@@ -124,10 +124,10 @@ Pada model `integrated`, fitur spatial-temporal dan fitur frekuensi digabungkan 
 
 ## Catatan evaluasi
 
-Training membagi file video menjadi 80% training dan 20% validation secara acak. Pembagian ini dilakukan pada file, bukan berdasarkan video sumber. Jika beberapa file adalah variasi/augmentasi dari video sumber yang sama, file terkait dapat masuk ke split berbeda dan membuat hasil validation terlalu optimistis.
+Training membagi file video secara terstratifikasi menjadi 70% training, 15% validation, dan 15% test dengan seed tetap. Test set tidak digunakan saat training; `evaluate.py` hanya mengevaluasi test set. Kedua model menggunakan pembagian yang sama selama urutan file dan konfigurasi seed tetap.
 
-Selain itu, `evaluate.py` saat ini mengevaluasi checkpoint pada seluruh dataset yang dikonfigurasi, termasuk file yang mungkin digunakan saat training. Karena itu, hasil dari skrip tersebut **bukan hasil test independen**. Untuk pelaporan penelitian, siapkan test set terpisah dan lakukan pembagian berdasarkan video sumber sebelum augmentasi.
+Pembagian saat ini dilakukan berdasarkan file karena dataset belum menyediakan identitas sumber video. Jika beberapa file merupakan variasi atau hasil manipulasi dari video sumber yang sama, file terkait masih dapat masuk ke split berbeda. Untuk mencegah kebocoran data pada pelaporan penelitian, siapkan identitas sumber video dan lakukan pembagian berdasarkan sumber sebelum augmentasi. Split file-level saat ini belum menjamin test set independen dari sumber video.
 
 ## Catatan performa
 
-Dataset memproses video menggunakan OpenCV. Implementasi saat ini membaca semua frame video sebelum memilih frame yang digunakan model, sehingga pemuatan data dapat memakan waktu, dan proses tersebut diulang pada setiap epoch. Mengurangi resolusi/jumlah frame dapat membantu eksperimen awal; untuk training berulang, pertimbangkan menyimpan frame terpilih ke cache.
+Dataset memilih frame secara merata melalui OpenCV tanpa menyimpan seluruh frame video ke memori. Nilai frame 0–1 dinormalisasi dengan statistik ImageNet sebelum masuk ke ResNet18 pralatih; cabang frekuensi tetap menerima nilai frame 0–1. Video yang tidak dapat dibuka atau tidak memiliki frame akan menghasilkan error yang menyebutkan path video, bukan diam-diam diganti dengan frame hitam. Karena preprocessing berubah, checkpoint dari training sebelumnya perlu dilatih ulang sebelum dievaluasi dengan versi kode ini. Untuk training berulang, menyimpan frame terpilih ke cache masih dapat mempercepat pemuatan data.

@@ -5,17 +5,26 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
 from config import Config
-from dataset import DeepfakeVideoDataset
+from dataset import DeepfakeVideoDataset, split_dataset
 from models.spatial_temporal_attention import SpatialTemporalAttentionModel
 from models.integrated_model import IntegratedDeepfakeDetector
 from train import evaluate_model
+from utils import set_seed
 
 def run_eval(model_type="integrated", ckpt="checkpoints/integrated_best.pth"):
     cfg = Config()
+    set_seed(cfg.seed)
     device = cfg.device
 
     dataset = DeepfakeVideoDataset(cfg.real_dir, cfg.fake_dir, cfg.num_frames, cfg.frame_size)
-    loader = DataLoader(dataset, batch_size=cfg.batch_size, shuffle=False, num_workers=cfg.num_workers)
+    _, _, test_ds = split_dataset(
+        dataset,
+        train_ratio=cfg.train_ratio,
+        val_ratio=cfg.val_ratio,
+        test_ratio=cfg.test_ratio,
+        seed=cfg.seed,
+    )
+    loader = DataLoader(test_ds, batch_size=cfg.batch_size, shuffle=False, num_workers=cfg.num_workers)
 
     if model_type == "baseline":
         model = SpatialTemporalAttentionModel(
@@ -32,11 +41,10 @@ def run_eval(model_type="integrated", ckpt="checkpoints/integrated_best.pth"):
         model.load_state_dict(torch.load(ckpt, map_location=device))
         print(f"Berhasil memuat model dari {ckpt}")
     else:
-        print(f"Peringatan: File {ckpt} tidak ditemukan!")
-        return
+        raise FileNotFoundError(f"Checkpoint tidak ditemukan: {ckpt}")
 
     metrics = evaluate_model(model, loader, nn.CrossEntropyLoss(), device)
-    print(f"=== Hasil Evaluasi [{model_type}] ===")
+    print(f"=== Hasil Evaluasi Test Set [{model_type}] ===")
     for k, v in metrics.items():
         print(f"{k.capitalize()}: {v:.4f}")
 

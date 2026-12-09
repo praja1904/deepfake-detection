@@ -25,6 +25,7 @@ class IntegratedDeepfakeDetector(nn.Module):
         
         # Ekstraksi Fitur ST-Attention
         x = video.permute(0, 2, 1, 3, 4).reshape(B * T, C, H, W)
+        x = self.st_attn.normalize_frames(x)
         feat = self.st_attn.cnn(x)
         feat = self.st_attn.spatial_attn(feat)
         feat = self.st_attn.pool(feat).flatten(1)
